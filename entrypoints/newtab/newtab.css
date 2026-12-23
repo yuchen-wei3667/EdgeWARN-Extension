@@ -1,118 +1,143 @@
 body { background: #6d93b5; }
 
 .page {
+  --ink: #0a1628;
+  --glass: rgb(255 255 255 / 0.62);
+  --wash: 32%;
+  --glass-edge: rgb(255 255 255 / 0.4);
+  --glass-shadow: 0 8px 28px rgb(16 36 64 / 0.14);
   position: relative;
   isolation: isolate;
   display: flex;
   flex-direction: column;
-  /* A set height, not only a minimum: the container units below read 0 without one. */
-  height: 100vh;
-  min-height: min-content;
-  color: var(--navy);
+  align-items: center;
+  min-height: 100vh;
+  padding: 0 1.25rem;
+  color: var(--ink);
 }
 
-.page[data-ink='light'] { color: #fff; }
+.page[data-ink='light'] {
+  --ink: #fff;
+  --glass: rgb(18 28 54 / 0.56);
+  --wash: 26%;
+  --glass-edge: rgb(255 255 255 / 0.13);
+  --glass-shadow: 0 8px 28px rgb(0 0 0 / 0.24);
+}
 
-.page > .horizon { z-index: -1; }
+/* Fixed, so opening more alerts scrolls them over the scene and never redraws it. */
+.page > .horizon { position: fixed; z-index: -1; }
 
-/* Type is sized against the space left between the alerts and the footer, so alerts shrink it and never push it off. */
+/* Everything hangs from the top like a lock screen, so the clock stays put whether or not there are alerts. */
 main {
-  display: grid;
-  flex: 1;
-  min-height: 15rem;
-  container-type: size;
-}
-
-.now {
   display: flex;
+  flex: 1;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  min-width: 0;
-  /* Lifts the clock off the hills and into the open sky. */
-  padding: 3cqh 1.5rem 19cqh;
+  width: 100%;
+  padding-top: clamp(2rem, 10vh, 7rem);
   text-align: center;
 }
 
+.date { font-size: clamp(1.0625rem, 2.9vh, 1.5rem); font-weight: 600; line-height: 1.2; letter-spacing: -0.015em; }
+
 .clock {
-  font-size: clamp(4rem, min(23cqw, 32cqh), 17rem);
+  font-size: clamp(5rem, min(27vw, 25vh), 15rem);
   font-weight: 600;
   line-height: 1;
-  letter-spacing: -0.03em;
-  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.045em;
+  /* The fill is clipped to the box, which tight tracking makes narrower than the last digit. */
+  padding-inline: 0.06em;
+  /* Lets a little more sky through toward the base, so the numerals sit in the scene. */
+  background: linear-gradient(var(--ink) 35%, color-mix(in srgb, var(--ink) 80%, transparent) 95%) text;
+  -webkit-text-fill-color: transparent;
 }
 
 .weather {
   max-width: 100%;
-  margin-top: 0.75rem;
-  padding: 0.25rem 1rem;
-  border-radius: 0.5rem;
+  margin-top: 0.25rem;
+  padding: 0.5rem 1.25rem;
+  border-radius: 1.25rem;
   color: inherit;
   text-decoration: none;
+  transition: transform var(--spring-time) var(--spring), background-color 200ms ease-out;
 }
 
-.weather:hover .conditions { text-decoration: underline; text-decoration-thickness: 2px; }
-.weather:active { opacity: 0.7; }
+.weather:hover { background: var(--glass); }
+.weather:active { transform: scale(0.97); transition-duration: 80ms; }
 
-.conditions {
-  font-size: clamp(1.25rem, min(5cqw, 6cqh), 2.75rem);
-  line-height: 1.2;
-  letter-spacing: -0.02em;
+.conditions { font-size: clamp(1.375rem, 4.2vh, 2.125rem); font-weight: 500; line-height: 1.2; letter-spacing: -0.022em; }
+.temperature { font-weight: 650; }
+.range { display: flex; flex-wrap: wrap; justify-content: center; column-gap: 0.75em; margin-top: 0.25rem; font-size: clamp(0.9375rem, 2.2vh, 1.125rem); font-weight: 550; letter-spacing: -0.01em; }
+
+.stack { display: grid; justify-items: center; gap: 0.5rem; width: 100%; max-width: 27rem; margin-top: clamp(0.75rem, 3vh, 2rem); }
+
+@media (min-height: 50rem) {
+  .stack { zoom: 1.15; }
 }
 
-.temperature { font-weight: 600; margin-right: 0.15em; }
-
-.range { margin-top: 0.5rem; font-size: clamp(1rem, 2.6cqh, 1.25rem); font-weight: 600; }
-
-/* The footer sits on the nearest hill, which is dark under every sky. */
-.foot {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
+.notice {
+  display: flex;
   align-items: center;
-  gap: 1rem;
-  padding: 0.75rem 1.5rem 1rem;
-  color: #fff;
+  gap: 0.625rem;
+  padding: 0.5rem 1rem 0.5rem 0.625rem;
+  border-radius: 1.25rem;
+  background: var(--glass);
+  box-shadow: inset 0 0 0 1px var(--glass-edge), var(--glass-shadow);
+  backdrop-filter: blur(28px) saturate(180%);
   font-size: 0.875rem;
+  font-weight: 550;
+  text-align: left;
 }
 
-.site {
-  justify-self: start;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-height: 2.5rem;
-  color: inherit;
-  font-weight: 600;
-  text-decoration: none;
+.notice svg { padding: 0.25rem; border-radius: 0.5rem; background: #ffcc00; color: #000; }
+
+.setup { min-height: 2.75rem; margin-top: 1rem; padding-inline: 1.5rem; font-size: 1.0625rem; }
+
+/* It sits on the nearest hill, which is dark under every sky. */
+.updated { padding: 1.5rem 0 1rem; color: #fff; font-size: 0.8125rem; font-weight: 500; letter-spacing: 0; }
+
+.tools {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  display: flex;
+  padding: 0.1875rem;
+  border-radius: 2rem;
+  background: var(--glass);
+  box-shadow: inset 0 0 0 1px var(--glass-edge), var(--glass-shadow);
+  backdrop-filter: blur(28px) saturate(180%);
 }
 
-.site:hover { text-decoration: underline; }
-
-.updated { text-align: center; }
-
-.notice { font-weight: 600; color: var(--amber); }
-
-.text-button {
-  min-height: 2.5rem;
+.tools > * {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
   padding: 0;
   border: 0;
+  border-radius: 50%;
   background: none;
   color: inherit;
-  font-weight: 600;
   cursor: pointer;
+  transition: transform var(--spring-time) var(--spring), background-color 150ms ease-out;
 }
 
-.now .text-button { text-decoration: underline; text-underline-offset: 0.2em; }
-.foot .text-button { justify-self: end; }
-.foot .text-button:hover { text-decoration: underline; text-underline-offset: 0.2em; }
+.tools > :hover { background: color-mix(in srgb, currentColor 12%, transparent); }
+.tools > :active { transform: scale(0.9); transition-duration: 80ms; }
 
 .page :focus-visible { outline-color: currentColor; }
 
-@media (max-width: 40rem) {
-  .foot { grid-template-columns: 1fr auto; padding-inline: 1rem; }
-  .updated { grid-column: 1 / -1; grid-row: 1; }
+@media (max-width: 30rem) {
+  main { padding-top: 5rem; }
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .page { --glass: #f4f7fa; --glass-edge: rgb(10 22 40 / 0.4); }
+  .page[data-ink='light'] { --glass: #16213d; --glass-edge: rgb(255 255 255 / 0.5); }
 }
 
 @media (forced-colors: active) {
-  .page, .foot, .notice { color: CanvasText; }
+  .page, .updated { color: CanvasText; }
+  .clock { background: none; -webkit-text-fill-color: currentColor; }
+  .tools, .notice { border: 1px solid; }
 }

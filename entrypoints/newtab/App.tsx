@@ -1,8 +1,9 @@
 import { browser } from '#imports';
 import { solarPosition } from '@edgewarn/web-utils/geo';
+import { Map, Settings as Gear, TriangleAlert } from 'lucide-react';
 import { useEffect, useMemo } from 'react';
 import { activeAt } from '../../shared/alerts';
-import { AlertBanner } from '../../shared/AlertBanner';
+import { AlertStack } from '../../shared/AlertStack';
 import { useMinute, useSettings, useStored } from '../../shared/hooks';
 import { Horizon } from '../../shared/horizon/Horizon';
 import { skyInk } from '../../shared/horizon/ink';
@@ -47,38 +48,38 @@ export default function App() {
   const check = forLocation(savedCheck, location);
   const status = alertStatus(location, savedCheck, now);
 
+  const old = weather !== null && isWeatherOld(weather, now);
+
   return (
     <Page settings={settings} weather={weather} now={now}>
-      <AlertBanner alerts={activeAt(check?.alerts ?? [], now)} settings={settings} now={now} />
       <main>
-        <div className="now">
-          <Clock now={now} />
-          {location ? (
-            <a className="weather" href={dashboardUrl(settings.server, location)}>
-              {weather ? <Conditions weather={weather} place={location.name} /> : <p className="range">Getting the weather for {location.name}</p>}
-            </a>
-          ) : (
-            <p className="range">
-              <button type="button" className="text-button" onClick={openSettings}>Set your location</button> to see its weather here.
-            </p>
-          )}
+        <p className="date">{new Date(now).toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })}</p>
+        <Clock now={now} />
+        {location ? (
+          <a className="weather" href={dashboardUrl(settings.server, location)}>
+            {weather ? <Conditions weather={weather} place={location.name} /> : <p className="range">Getting the weather for {location.name}</p>}
+          </a>
+        ) : (
+          <button type="button" className="button button-main setup" onClick={openSettings}>Set your location</button>
+        )}
+        <div className="stack">
+          {check && !status.ok && <Notice>{status.text}</Notice>}
+          {old && <Notice>Old weather, from {savedTime(weather.fetchedAt, now)}</Notice>}
+          <AlertStack alerts={activeAt(check?.alerts ?? [], now)} settings={settings} now={now} />
         </div>
       </main>
-      <footer className="foot">
-        <a className="site" href={dashboardUrl(settings.server, location)}>
-          <img src="/icon/48.png" alt="" width="24" height="24" />
-          Open EdgeWARN
-        </a>
-        <div className="updated">
-          {weather && (isWeatherOld(weather, now)
-            ? <p className="notice">Old weather, from {savedTime(weather.fetchedAt, now)}</p>
-            : <p>Updated {timeText(weather.fetchedAt)}</p>)}
-          {check && !status.ok && <p className="notice">{status.text}</p>}
-        </div>
-        <button type="button" className="text-button" onClick={openSettings}>Settings</button>
-      </footer>
+      <p className="updated">{weather && !old && `Updated ${timeText(weather.fetchedAt)}`}</p>
+      <nav className="tools" aria-label="EdgeWARN">
+        <a href={dashboardUrl(settings.server, location)} aria-label="Open EdgeWARN" title="Open EdgeWARN"><Map size={20} aria-hidden="true" /></a>
+        <button type="button" onClick={openSettings} aria-label="Settings" title="Settings"><Gear size={20} aria-hidden="true" /></button>
+      </nav>
     </Page>
   );
+}
+
+/** Something on the page can't be trusted to be current. */
+function Notice({ children }: { children: React.ReactNode }) {
+  return <p className="notice"><TriangleAlert size={24} strokeWidth={2.5} aria-hidden="true" /><span>{children}</span></p>;
 }
 
 /** The scene behind the page, and the text colour that reads on it. */
@@ -107,13 +108,16 @@ function Clock({ now }: { now: number }) {
 
 function Conditions({ weather, place }: { weather: Weather; place: string }) {
   const { temperatureF, conditions, highF, lowF } = weather;
-  const range = [highF !== null && `High ${highF}°`, lowF !== null && `Low ${lowF}°`].filter(Boolean).join(', ');
   return (
     <>
       <p className="conditions">
         {temperatureF !== null && <span className="temperature">{temperatureF}°</span>} {conditions}
       </p>
-      <p className="range">{range ? `${range} in ${place}` : place}</p>
+      <p className="range">
+        <span className="place">{place}</span>{' '}
+        {highF !== null && <span>High {highF}°</span>}{' '}
+        {lowF !== null && <span>Low {lowF}°</span>}
+      </p>
     </>
   );
 }

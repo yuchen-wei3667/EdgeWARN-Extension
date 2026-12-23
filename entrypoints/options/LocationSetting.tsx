@@ -1,7 +1,8 @@
+import { LoaderCircle, MapPin, Navigation, Search } from 'lucide-react';
 import { useState } from 'react';
 import { describePoint, isOutsideNws, parseCoordinates, searchPlaces } from '../../shared/places';
 import { setSettings, type SavedLocation, type Settings } from '../../shared/settings';
-import { Section } from './Section';
+import { Section, Tile } from './Section';
 
 const currentPosition = () =>
   new Promise<GeolocationPosition>((resolve, reject) => navigator.geolocation.getCurrentPosition(resolve, reject, { timeout: 15_000 }));
@@ -60,34 +61,52 @@ export function LocationSetting({ settings }: { settings: Settings }) {
 
   const { location } = settings;
   return (
-    <Section title="Location" onSubmit={search}>
+    <Section
+      title="Location"
+      onSubmit={search}
+      note="Your location is saved in this browser. The National Weather Service receives it with each check, and the EdgeWARN site receives it when you open a link."
+    >
       {location && (
-        <p className="current">
-          {location.name} <span className="coordinates">{location.lat.toFixed(4)}, {location.lon.toFixed(4)}</span>
-        </p>
+        <div className="row">
+          <Tile icon={MapPin} color="#0071e3" />
+          <p className="row-text">
+            {location.name}
+            <small>{location.lat.toFixed(4)}, {location.lon.toFixed(4)}</small>
+          </p>
+        </div>
       )}
-      <div className="with-button">
-        <label className="field">
-          {location ? 'Change to a city, ZIP code or coordinates' : 'City, ZIP code or coordinates'}
-          <input type="text" value={query} autoFocus={!location} spellCheck={false} onChange={({ target }) => setQuery(target.value)} />
+      <div className="row row-search">
+        <label className="search">
+          {busy ? <LoaderCircle className="spinner" size={18} aria-hidden="true" /> : <Search size={18} aria-hidden="true" />}
+          <input
+            type="text"
+            aria-label={location ? 'Change to a city, ZIP code or coordinates' : 'City, ZIP code or coordinates'}
+            placeholder="City, ZIP code or coordinates"
+            value={query}
+            autoFocus={!location}
+            spellCheck={false}
+            onChange={({ target }) => setQuery(target.value)}
+          />
         </label>
-        <button type="submit" className="button button-main" disabled={busy}>Find</button>
+        <button type="submit" className="button button-main" disabled={busy || !query.trim()}>Find</button>
       </div>
+      <p className="row problem" role="alert">{error}</p>
       {places.length > 0 && (
         <ul className="places" aria-label="Matching places">
           {places.map((place) => (
             <li key={`${place.lat},${place.lon}`}>
-              <button type="button" onClick={() => void attempt(() => save(place), saveError)}>{place.name}</button>
+              <button type="button" className="row" onClick={() => void attempt(() => save(place), saveError)}>
+                <MapPin size={18} aria-hidden="true" />
+                <span className="row-text">{place.name}</span>
+              </button>
             </li>
           ))}
         </ul>
       )}
-      <p className="problem" role="alert">{error}</p>
-      <button type="button" className="button" disabled={busy} onClick={locate}>Use my current location</button>
-      <p className="help">
-        Your location is saved in this browser. The National Weather Service receives it with each check, and the
-        EdgeWARN site receives it when you open a link.
-      </p>
+      <button type="button" className="row row-action" disabled={busy} onClick={locate}>
+        <Navigation size={18} aria-hidden="true" />
+        Use my current location
+      </button>
     </Section>
   );
 }

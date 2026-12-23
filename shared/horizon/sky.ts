@@ -12,7 +12,10 @@ const STORM_LIFT = 0.35;
 const SUNRISE_GLOW: Rgb = [255, 196, 150];
 const TWILIGHT_MAUVE: Rgb = [170, 160, 205];
 const MOON_LIGHT: Rgb = [225, 237, 255];
-const SUN_DISC_RGB: Rgb = [255, 246, 224];
+const SUN_DISC_RGB: Rgb = [255, 250, 236];
+/** Warm light over a blue sky mixes to khaki, so only a tight halo is warm and the wide glow is white. */
+const SUNLIGHT: Rgb = [244, 250, 255];
+const SUN_HALO: Rgb = [255, 240, 205];
 /** How much of its own opacity a card tint keeps over the base. */
 const BASE_STRENGTH = 0.45;
 const DAY_ZENITH: Rgb = [104, 178, 238];
@@ -37,8 +40,8 @@ const STAR_FIELDS: Partial<Record<string, { count: number; opacity: number }>> =
   'clear-night': { count: 260, opacity: 0.78 },
   'partly-cloudy-night': { count: 160, opacity: 0.3 },
 };
-const GLOOM_DAY_TOP: Rgb = [158, 174, 191];
-const GLOOM_DAY_LOW: Rgb = [208, 218, 227];
+const GLOOM_DAY_TOP: Rgb = [146, 170, 198];
+const GLOOM_DAY_LOW: Rgb = [206, 220, 234];
 const GLOOM_NIGHT_TOP: Rgb = [28, 38, 60];
 const GLOOM_NIGHT_LOW: Rgb = [58, 72, 100];
 const SMEAR_RADIUS = 0.34;
@@ -173,8 +176,8 @@ export function drawSkyLayer(ctx: CanvasRenderingContext2D, width: number, heigh
   // Rain glows low in the sky and storms glow high; otherwise the glow sits on the sun or moon.
   const glowAt = wet ? { x: width * 0.5, y: height * 0.82 } : storm ? { x: width * 0.62, y: height * 0.28 } : point;
   if (scene.category === 'clear-day' || scene.category === 'partly-cloudy-day') {
-    // The card's gold turns a light blue sky khaki, so sunlight here is close to white.
-    glow(ctx, width, height, point.x, point.y, height * 0.8, SUN_DISC_RGB, 0.6);
+    glow(ctx, width, height, point.x, point.y, height * 0.8, SUNLIGHT, 0.5);
+    glow(ctx, width, height, point.x, point.y, height * 0.16, SUN_HALO, 0.75);
   } else if (theme.glow[3] > 0) {
     glow(ctx, width, height, glowAt.x, glowAt.y, height * 0.9, theme.glow, theme.glow[3]);
   }
@@ -186,7 +189,7 @@ export function drawSkyLayer(ctx: CanvasRenderingContext2D, width: number, heigh
   if (scene.body.altitudeDeg <= -2 || hidden) return;
   if (isGloomy(scene)) {
     // Cloudy and drizzle: the sun or moon is only a pale smear of light behind the overcast, with no edge.
-    glow(ctx, width, height, point.x, point.y, height * SMEAR_RADIUS, scene.body.kind === 'sun' ? SUN_DISC_RGB : MOON_LIGHT, SMEAR_OPACITY);
+    glow(ctx, width, height, point.x, point.y, height * SMEAR_RADIUS, scene.body.kind === 'sun' ? SUNLIGHT : MOON_LIGHT, SMEAR_OPACITY);
     return;
   }
   const clearness = 1 - clamp(scene.cloudCover * 0.75, 0, 1);

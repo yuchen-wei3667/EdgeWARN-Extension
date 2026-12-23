@@ -3,7 +3,7 @@ import { clamp, oppositeAltitude, pathFraction, type SolarPosition } from '@edge
 
 /** Where the horizon sits, and how far above it the sun and moon climb, as fractions of the height. */
 export const HORIZON_LINE = 0.78;
-const SKY_SPAN = 0.7;
+const SKY_SPAN = 0.735;
 /** Below 1 the arch rises steeply at the edges and stays flat across the middle. */
 const ARCH_FLATNESS = 0.38;
 /** The sun counts as set once it is this far below the horizon; the moon takes over. */
@@ -81,7 +81,7 @@ export function isGloomy(scene: HorizonScene): boolean {
 
 /**
  * Where the sun or moon sits in a canvas of this size: rising on the left, setting on the right, over a broad arch
- * that passes above the clock in the middle of the page. The website uses the true altitude instead, but its
+ * that passes above the date and clock in the middle of the page. The website uses the true altitude instead, but its
  * middle is covered by cards.
  */
 export function bodyPoint(body: SkyBody, width: number, height: number): { x: number; y: number } {

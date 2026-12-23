@@ -1,33 +1,40 @@
 body {
-  width: 20rem;
-  background: var(--sky);
+  --glass: var(--card);
+  --glass-edge: rgb(255 255 255 / 0.12);
+  --glass-shadow: var(--lift);
+  --wash: 20%;
+  width: 21rem;
   font-size: 0.875rem;
 }
 
-.alert { padding-inline: 1rem; font-size: 0.875rem; }
-.alert:first-child strong { font-size: 1.0625rem; }
+main { display: grid; gap: 0.75rem; padding: 1rem; }
 
-.body { padding: 1rem; }
+.alert { border-radius: 1.125rem; }
+.alert[data-critical] { padding: 0.75rem 0.75rem 0.875rem; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.22), var(--lift); }
+.alert[data-critical] strong { font-size: 1.125rem; }
+.alert[data-critical] .alert-action { font-size: 0.9375rem; }
+.alert-icon { width: 2.375rem; height: 2.375rem; border-radius: 0.6875rem; }
 
-h1 {
-  font-size: 1.125rem;
-  line-height: 1.3;
-  letter-spacing: -0.01em;
-  overflow-wrap: anywhere;
-}
+h1 { font-size: 1.25rem; font-weight: 700; line-height: 1.25; letter-spacing: -0.02em; overflow-wrap: anywhere; }
 
-.status { margin-top: 0.25rem; color: var(--navy-soft); text-wrap: balance; }
-.problem { color: var(--error); font-weight: 600; }
+.status { margin-top: 0.125rem; color: var(--text-soft); font-size: 0.8125rem; letter-spacing: 0; text-wrap: pretty; }
+.problem { color: var(--red); font-weight: 550; }
 .body .button { margin-top: 0.75rem; }
 
 .notify {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-top: 1rem;
-  font-weight: 600;
+  min-height: 3rem;
+  padding: 0.5rem 0.75rem 0.5rem 1rem;
+  border-radius: 1.125rem;
+  background: var(--card);
+  box-shadow: var(--lift);
+  font-size: 0.9375rem;
+  font-weight: 500;
   cursor: pointer;
 }
 
-.actions { display: flex; gap: 0.5rem; padding: 0 1rem 1rem; }
+.actions { display: flex; gap: 0.5rem; }
+.actions .button { min-height: 2.5rem; }
 .actions .button-main { flex: 1; }
