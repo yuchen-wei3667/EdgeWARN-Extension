@@ -1,5 +1,16 @@
 # EdgeWARN-Extension
-A Chrome extension for EdgeWARN that delivers real-time severe weather notifications and customizable alert tones in the background. Built with WXT, React, TypeScript, and Manifest V3.
+A Chrome extension for EdgeWARN. Every new tab shows a live scene of the weather at your location, and National Weather Service alerts reach you in the background with a notification and a tone. Built with WXT, React, TypeScript, and Manifest V3.
+
+It replaces Chrome's new tab page. It covers the United States and its territories, and it checks for alerts only while the browser is open and the computer is awake, so keep Wireless Emergency Alerts or a weather radio as your main source of warnings.
+
+## Install from source
+
+Needs Chrome 116 or later.
+
+1. Run `npm install`, then `npm run build`.
+2. Open `chrome://extensions` and turn on **Developer mode**.
+3. Click **Load unpacked** and choose the `.output/chrome-mv3` folder.
+4. Set your location on the settings page that opens. Chrome may ask on the first new tab whether to keep the changed page.
 
 ## Development
 
@@ -9,5 +20,9 @@ npm run dev      # dev mode with HMR; loads the unpacked extension from a browse
 npm run build    # production build to .output/chrome-mv3/
 npm run zip      # production build + zip, ready for the Chrome Web Store
 npm run compile  # typecheck
+npm test         # unit tests
 ```
 
+- `entrypoints/background.ts` checks NWS once a minute, saves what it finds, and notifies. The pages only read the saved copy.
+- `shared/horizon/` draws the scene. It is the website dashboard's horizon code with a lighter palette, and text that switches between navy and white to suit the sky.
+- `shared/alerts.ts` holds the alert rules: each alert notifies once, then again only if NWS upgrades it.

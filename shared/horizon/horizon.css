@@ -1,0 +1,32 @@
+.horizon {
+  --cloud-span: 1.3;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.horizon canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* The cloud canvas is wider than the page and slides across the extra width and back, about 1px a second. */
+.horizon .horizon-clouds {
+  width: calc(100% * var(--cloud-span));
+  animation: cloud-drift 420s linear infinite alternate;
+}
+
+@keyframes cloud-drift {
+  to { transform: translateX(calc(-100% * (var(--cloud-span) - 1) / var(--cloud-span))); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .horizon .horizon-clouds { animation: none; }
+}
+
+@media (forced-colors: active) {
+  .horizon { display: none; }
+}

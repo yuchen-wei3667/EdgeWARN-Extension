@@ -8,6 +8,8 @@
     "**/.wxt/**/*.d.ts",
     "wxt.config.ts",
     "shared/**/*.ts",
+    "shared/**/*.tsx",
+    "tests/**/*.ts",
     "entrypoints/**/*.ts",
     "entrypoints/**/*.tsx"
   ],
