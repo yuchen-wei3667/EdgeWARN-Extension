@@ -1,6 +1,6 @@
 {
   "name": "edgewarn-extension",
-  "description": "Real-time severe weather notifications with customizable alert tones.",
+  "description": "Live weather on every new tab, with National Weather Service alerts for your location.",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -9,11 +9,14 @@
     "dev:firefox": "wxt -b firefox",
     "build": "wxt build",
     "build:firefox": "wxt build -b firefox",
-    "zip": "wxt build -z",
+    "zip": "wxt zip",
     "compile": "tsc --noEmit",
+    "test": "vitest run",
     "postinstall": "wxt prepare"
   },
   "dependencies": {
+    "@edgewarn/web-utils": "2026.12.22-alpha.0",
+    "@fontsource/sora": "^5.3.1",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
@@ -22,6 +25,7 @@
     "@types/react-dom": "^19.0.0",
     "@wxt-dev/module-react": "^1.2.2",
     "typescript": "^5.7.0",
+    "vitest": "^5.1.2",
     "wxt": "^0.21.5"
   }
 }

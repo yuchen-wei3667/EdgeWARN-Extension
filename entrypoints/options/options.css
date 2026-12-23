@@ -1,16 +1,82 @@
-body {
-  margin: 0;
-  font-family: system-ui, sans-serif;
+body { background: var(--sky); }
+
+main {
+  max-width: 50rem;
+  margin: 0 auto;
+  padding: 3rem 1.5rem 4rem;
 }
 
-.options {
-  max-width: 480px;
-  margin: 24px auto;
-  padding: 16px;
-}
-
-.row {
+header {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 0.75rem;
+  margin-bottom: 2rem;
+}
+
+h1 { font-size: 1.75rem; line-height: 1.2; letter-spacing: -0.03em; }
+
+.section {
+  display: grid;
+  grid-template-columns: 11rem minmax(0, 1fr);
+  gap: 1rem 2rem;
+  padding: 1.75rem 0;
+  border-top: 1px solid var(--line);
+}
+
+h2 { font-size: 1.0625rem; line-height: 1.5; letter-spacing: -0.01em; }
+
+.controls { display: grid; gap: 0.875rem; justify-items: start; font-size: 0.9375rem; }
+.controls > p:empty, .controls > div:empty { display: none; }
+
+.current { font-weight: 600; font-size: 1.0625rem; }
+.coordinates { margin-left: 0.5rem; font-weight: 400; font-size: 0.875rem; color: var(--navy-soft); white-space: nowrap; }
+
+.toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  width: 100%;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.with-button { display: flex; align-items: flex-end; gap: 0.5rem; width: 100%; }
+.with-button .field { flex: 1; }
+
+.field { display: grid; gap: 0.375rem; width: 100%; min-width: 0; font-size: 0.875rem; font-weight: 600; }
+
+.field input, .field select {
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0.375rem 0.75rem;
+  border: 1px solid var(--field-line);
+  border-radius: 0.375rem;
+  background: #fff;
+  font-size: 0.9375rem;
+  font-weight: 400;
+}
+
+/* Chrome insets a select's text a little further than an input's. */
+.field select { padding-inline: 0.5rem; }
+.field select:disabled { opacity: 0.55; }
+
+.row { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+
+.places { width: 100%; margin: 0; padding: 0; list-style: none; background: #fff; border: 1px solid var(--field-line); border-radius: 0.375rem; overflow: hidden; }
+.places li + li { border-top: 1px solid var(--sky-deep); }
+.places button { width: 100%; padding: 0.625rem 0.75rem; border: 0; background: none; text-align: left; cursor: pointer; }
+.places button:hover { background: var(--sky); }
+.places button:active { background: var(--sky-deep); }
+.places button:focus-visible { outline-offset: -2px; }
+
+.help { font-size: 0.875rem; color: var(--navy-soft); max-width: 60ch; }
+.problem { color: var(--error); font-weight: 600; font-size: 0.875rem; }
+.good { font-size: 0.875rem; }
+
+.limits { padding-top: 1.75rem; border-top: 1px solid var(--line); font-size: 0.9375rem; text-wrap: pretty; }
+
+@media (max-width: 40rem) {
+  main { padding-top: 1.5rem; }
+  .section { grid-template-columns: minmax(0, 1fr); }
 }
