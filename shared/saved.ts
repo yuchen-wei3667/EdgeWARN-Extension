@@ -1,7 +1,11 @@
 import { storage } from '#imports';
 import { activeAt, type ActiveAlert, type Notified } from './alerts';
+import type { Details } from './details';
 import type { SavedLocation } from './settings';
-import type { Weather } from './weather';
+import type { StormForecast, StormMemory } from './storm/evaluate';
+import { DATA_MAX_AGE_MS } from './storm/limits';
+import type { NoticeState } from './storm/notice';
+import { addWidgetData, type Weather } from './weather';
 
 /** The last NWS alert check. Written by the background worker, read by every page. */
 export interface AlertCheck {
@@ -14,14 +18,37 @@ export interface AlertCheck {
   alerts: ActiveAlert[];
 }
 
-export const weatherItem = storage.defineItem<Weather | null>('local:weather', { fallback: null });
+export const weatherItem = storage.defineItem<Weather | null>('local:weather', {
+  fallback: null,
+  version: 2,
+  migrations: { 2: addWidgetData },
+});
 export const alertCheckItem = storage.defineItem<AlertCheck | null>('local:alertCheck', { fallback: null });
 export const notifiedItem = storage.defineItem<Notified>('local:notified', { fallback: {} });
+export const detailsItem = storage.defineItem<Details | null>('local:details', { fallback: null });
+export const stormForecastItem = storage.defineItem<StormForecast | null>('local:stormForecast', { fallback: null });
+/** Only the worker reads this one. */
+export const stormMemoryItem = storage.defineItem<{ storms: StormMemory; notice: NoticeState } | null>('local:stormMemory', { fallback: null });
 
 /** Sent by pages to ask the background worker for newer data. */
 export const REFRESH_MESSAGE = 'refresh';
+/** The same, with what the Detailed level shows. */
+export const REFRESH_DETAILS_MESSAGE = 'refresh-details';
 
-export const WEATHER_REFRESH_MS = 15 * 60 * 1000;
+export const DETAILS_REFRESH_MS = 5 * 60 * 1000;
+/** Lightning moves quickly, so an older copy is not shown. */
+export const DETAILS_OLD_MS = 15 * 60 * 1000;
+
+export const STORM_CHECK_NEAR_MS = 2 * 60 * 1000;
+export const STORM_CHECK_FAR_MS = 10 * 60 * 1000;
+
+/** The saved forecast, or null when the next check is overdue, so an old answer never stands in for a new one. */
+export function currentForecast(saved: StormForecast | null, location: SavedLocation | null, now: number): StormForecast | null {
+  const forecast = forLocation(saved, location);
+  if (!forecast) return null;
+  const due = forecast.near ? DATA_MAX_AGE_MS : STORM_CHECK_FAR_MS + STORM_CHECK_NEAR_MS;
+  return now - forecast.checkedAt <= due ? forecast : null;
+}
 const WEATHER_OLD_MS = 45 * 60 * 1000;
 const ALERTS_OLD_MS = 5 * 60 * 1000;
 

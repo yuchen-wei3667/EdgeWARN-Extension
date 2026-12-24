@@ -2,6 +2,14 @@ import { defineConfig } from 'wxt';
 
 export default defineConfig({
   modules: ['@wxt-dev/module-react'],
+  hooks: {
+    // The map library loads its worker by address at run time, so both files ship as they are.
+    'build:publicAssets': ({ config }, files) => {
+      for (const name of ['maplibre-gl-worker.mjs', 'maplibre-gl-shared.mjs']) {
+        files.push({ absoluteSrc: `${config.root}/node_modules/maplibre-gl/dist/${name}`, relativeDest: `maplibre/${name}` });
+      }
+    },
+  },
   manifest: {
     name: 'EdgeWARN',
     description:

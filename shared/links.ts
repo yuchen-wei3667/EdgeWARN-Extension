@@ -18,6 +18,16 @@ export function dashboardUrl(server: string, location: { lat: number; lon: numbe
   return `${server}/dashboard?location=${location.lat.toFixed(4)},${location.lon.toFixed(4)}`;
 }
 
+/** The full map with the same radar field and place. */
+export function radarUrl(server: string, productId: string, { lat, lon, zoom }: { lat: number; lon: number; zoom: number }): string {
+  return `${server}/interactive-map?lat=${lat.toFixed(4)}&lon=${lon.toFixed(4)}&zoom=${zoom.toFixed(1)}&mrms=${encodeURIComponent(productId)}`;
+}
+
+/** The map around the location with storm cells on. NOAA's storm IDs may not match the map's, so the link has none. */
+export function stormUrl(server: string, { lat, lon }: { lat: number; lon: number }): string {
+  return `${server}/interactive-map?lat=${lat.toFixed(4)}&lon=${lon.toFixed(4)}&zoom=9&layers=cells`;
+}
+
 /** The alert on the map. The location is there for when the map can't find the alert: it still opens in the right place. */
 export function alertUrl(server: string, alertId: string, location: { lat: number; lon: number } | null): string {
   const view = location ? `&lat=${location.lat.toFixed(4)}&lon=${location.lon.toFixed(4)}&zoom=8` : '';

@@ -1,14 +1,23 @@
 import { browser, defineBackground } from '#imports';
 import { loadLocationAlerts } from '@edgewarn/web-utils/alerts/nws';
 import { planNotifications, readAlerts, untilText, type ActiveAlert } from '../shared/alerts';
-import { alertUrl } from '../shared/links';
+import { activeAt } from '../shared/alerts';
+import { fetchDetails } from '../shared/details';
+import { alertUrl, stormUrl } from '../shared/links';
+import { hasRadar } from '../shared/mrms/files';
 import {
   alertCheckItem,
   alertStatus,
+  DETAILS_REFRESH_MS,
+  detailsItem,
   forLocation,
   notifiedItem,
+  REFRESH_DETAILS_MESSAGE,
   REFRESH_MESSAGE,
-  WEATHER_REFRESH_MS,
+  STORM_CHECK_FAR_MS,
+  STORM_CHECK_NEAR_MS,
+  stormForecastItem,
+  stormMemoryItem,
   weatherItem,
 } from '../shared/saved';
 import {
@@ -20,10 +29,18 @@ import {
   type SavedLocation,
   type ToneFile,
 } from '../shared/settings';
-import { fetchWeather, nws } from '../shared/weather';
+import { evaluateStorms, type StormForecast } from '../shared/storm/evaluate';
+import { fetchStormInputs } from '../shared/storm/fetch';
+import { planNotice } from '../shared/storm/notice';
+import { noticeText } from '../shared/storm/text';
+import { fetchWeather, nws, WEATHER_REFRESH_MS } from '../shared/weather';
 
 /** A page that opens this soon after a check does not cause another one. */
 const RECHECK_AFTER_MS = 30_000;
+/** Alarms run a few seconds early or late. Without this, a 2-minute check could wait for the third minute. */
+const ALARM_SLACK_MS = 15_000;
+/** One at a time: a newer storm notice replaces the older one. */
+const STORM_NOTIFICATION = 'storm-notice';
 
 export default defineBackground(() => {
   browser.runtime.onInstalled.addListener(({ reason }) => {
@@ -36,11 +53,12 @@ export default defineBackground(() => {
     if (alarm.name === CHECK_ALARM) void refresh();
   });
   browser.runtime.onMessage.addListener((message) => {
-    if (message === REFRESH_MESSAGE) void refresh();
+    if (message === REFRESH_MESSAGE || message === REFRESH_DETAILS_MESSAGE) void refresh();
+    if (message === REFRESH_DETAILS_MESSAGE) void refreshDetails();
   });
   settingsItem.watch(() => void refresh());
 
-  browser.notifications.onClicked.addListener((alertId) => void openAlert(alertId));
+  browser.notifications.onClicked.addListener((id) => void openNotification(id));
 });
 
 function startChecking() {
@@ -48,12 +66,23 @@ function startChecking() {
   void refresh();
 }
 
-let queue = Promise.resolve();
+/** Runs one call at a time, so two triggers at once cannot notify twice. */
+function oneAtATime(name: string, work: () => Promise<void>): () => Promise<void> {
+  let queue = Promise.resolve();
+  return () => {
+    queue = queue.then(work).catch((error) => console.error(`[EdgeWARN] ${name} failed`, error));
+    return queue;
+  };
+}
 
-/** Runs one refresh at a time, so two triggers at once cannot notify twice. */
-function refresh(): Promise<void> {
-  queue = queue.then(runRefresh).catch((error) => console.error('[EdgeWARN] refresh failed', error));
-  return queue;
+const refreshWeatherAndAlerts = oneAtATime('refresh', runRefresh);
+const refreshStorms = oneAtATime('storm forecast', runStorms);
+const refreshDetails = oneAtATime('detail refresh', runDetails);
+
+/** The storm forecast has its own queue, so a slow download never holds up the next NWS alert check. */
+async function refresh(): Promise<void> {
+  await refreshWeatherAndAlerts();
+  await refreshStorms();
 }
 
 async function runRefresh(): Promise<void> {
@@ -110,6 +139,56 @@ async function notifyNew(alerts: ActiveAlert[]): Promise<void> {
   if (plan.notify.length > 0) await playTone(toneFile(tone, plan.notify.some(({ critical }) => critical)));
 }
 
+async function runDetails(): Promise<void> {
+  const { location } = await getSettings();
+  if (!location) return;
+  const current = forLocation(await detailsItem.getValue(), location);
+  if (current && Date.now() - current.fetchedAt < DETAILS_REFRESH_MS) return;
+  await detailsItem.setValue(await fetchDetails(location));
+}
+
+async function runStorms(): Promise<void> {
+  const { location, stormNotice } = await getSettings();
+  if (!location || !stormNotice.enabled || !hasRadar(location)) {
+    // Turning it off, or moving, must not leave an old answer to come back to.
+    if (await stormForecastItem.getValue()) await Promise.all([stormForecastItem.removeValue(), stormMemoryItem.removeValue()]);
+    return;
+  }
+  const now = Date.now();
+  const last = forLocation(await stormForecastItem.getValue(), location);
+  const wait = last && !last.near && last.level !== null ? STORM_CHECK_FAR_MS : STORM_CHECK_NEAR_MS;
+  if (last && now - last.checkedAt < wait - ALARM_SLACK_MS) return;
+
+  const saved = await stormMemoryItem.getValue();
+  const { forecast, memory } = evaluateStorms(await fetchStormInputs(location, now), saved?.storms ?? null, location, now);
+  const { notify, state } = planNotice(forecast, saved?.notice ?? null, stormNotice.minLevel, await notifiedEvents(now));
+  await stormForecastItem.setValue(forecast);
+  if (notify) await showStormNotice(forecast);
+  // Saved after showing, as for NWS alerts.
+  await stormMemoryItem.setValue({ storms: memory, notice: state });
+}
+
+/** The events of active NWS alerts the user has had a notification for. */
+async function notifiedEvents(now: number): Promise<string[]> {
+  const [{ location }, saved, notified] = await Promise.all([getSettings(), alertCheckItem.getValue(), notifiedItem.getValue()]);
+  const alerts = activeAt(forLocation(saved, location)?.alerts ?? [], now);
+  return alerts.filter(({ id }) => id in notified).map(({ event }) => event);
+}
+
+async function showStormNotice(forecast: StormForecast): Promise<void> {
+  const { title, detail, label } = noticeText(forecast);
+  // Creating a notification with an ID on screen only updates it quietly, and this one is news.
+  await browser.notifications.clear(STORM_NOTIFICATION);
+  await browser.notifications.create(STORM_NOTIFICATION, {
+    type: 'basic',
+    iconUrl: browser.runtime.getURL('/icon/128.png'),
+    title,
+    message: label ? `${detail} ${label}.` : detail,
+    priority: 2,
+  });
+  await playTone(toneFile('standard', false));
+}
+
 /** A service worker has no audio, so an offscreen page plays it. Chrome closes that page after 30 s of silence. */
 async function playTone(file: ToneFile): Promise<void> {
   if (!(await browser.offscreen.hasDocument())) {
@@ -122,12 +201,12 @@ async function playTone(file: ToneFile): Promise<void> {
   await browser.runtime.sendMessage({ playTone: file });
 }
 
-async function openAlert(alertId: string): Promise<void> {
+async function openNotification(id: string): Promise<void> {
   const { server, location } = await getSettings();
-  const url = alertUrl(server, alertId, location);
+  const url = id === STORM_NOTIFICATION && location ? stormUrl(server, location) : alertUrl(server, id, location);
   // With no window open there is nowhere to put a tab.
   await browser.tabs.create({ url }).catch(() => browser.windows.create({ url }));
-  await browser.notifications.clear(alertId);
+  await browser.notifications.clear(id);
 }
 
 async function showStatus(): Promise<void> {

@@ -5,6 +5,8 @@ import { ALERT_TONES, setSettings, toneFile, type AlertTone, type Settings } fro
 import { LocationSetting } from './LocationSetting';
 import { Section } from './Section';
 import { ServerSetting } from './ServerSetting';
+import { StormSetting } from './StormSetting';
+import { ViewSetting, WidgetSetting } from './ViewSetting';
 
 const SEVERITY_LABELS: Record<MinSeverity, string> = {
   Minor: 'All alerts',
@@ -23,7 +25,10 @@ export default function App() {
         <h1>EdgeWARN settings</h1>
       </header>
       <LocationSetting settings={settings} />
+      <ViewSetting settings={settings} />
+      <WidgetSetting settings={settings} />
       <NotificationSetting settings={settings} />
+      <StormSetting settings={settings} />
       <ServerSetting settings={settings} />
       <p className="limits">
         EdgeWARN checks for alerts once a minute, only while this browser is open and the computer is awake. Keep

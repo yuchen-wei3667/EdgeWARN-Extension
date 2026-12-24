@@ -43,6 +43,8 @@ const DEFAULT_COVER: Record<WeatherCategory, number> = {
   cloud: 0.95, 'cloud-night': 0.95, fog: 0.7, drizzle: 0.9, 'light-rain': 0.93, rain: 0.95, 'heavy-rain': 1,
   sleet: 0.95, 'freezing-rain': 0.95, snow: 0.9, thunder: 1,
 };
+/** With `aside`, the sun and moon use this share of each half of their path. */
+const ASIDE = 0.4;
 const CALM_WIND_MPH = 6;
 const DEFAULT_WIND_FROM_DEG = 270;
 
@@ -52,13 +54,16 @@ export function buildScene(input: {
   windFromDeg?: number | null;
   sun: SolarPosition;
   seed: string;
+  /** Keep the sun and moon near the edges, because the clock is up where they would cross. */
+  aside?: boolean;
 }): HorizonScene {
   const { category, sun } = input;
+  const place = (path: number) => (!input.aside ? path : path < 0.5 ? path * ASIDE : 1 - (1 - path) * ASIDE);
   const rain = RAIN_INTENSITY[category];
   const precipitation: Precipitation = category === 'thunder' ? 'storm' : category === 'snow' ? 'snow' : rain !== undefined ? 'rain' : 'none';
   const body: SkyBody = sun.altitudeDeg > SUN_VISIBLE_DOWN_TO_DEG
-    ? { kind: 'sun', altitudeDeg: sun.altitudeDeg, path: pathFraction(sun, true) }
-    : { kind: 'moon', altitudeDeg: oppositeAltitude(sun), path: pathFraction(sun, false) };
+    ? { kind: 'sun', altitudeDeg: sun.altitudeDeg, path: place(pathFraction(sun, true)) }
+    : { kind: 'moon', altitudeDeg: oppositeAltitude(sun), path: place(pathFraction(sun, false)) };
   return {
     category,
     cloudCover: DEFAULT_COVER[category],

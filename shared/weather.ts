@@ -1,4 +1,5 @@
 import { createNWSClient, type NWSAPI, type NWSForecastPeriod } from '@edgewarn/web-utils/net';
+import { steadmanApparentTemperature } from '@edgewarn/web-utils/met';
 import type { WeatherCategory } from './horizon/theme';
 
 /** Browsers set their own User-Agent, so the client must not send one. */
@@ -17,7 +18,53 @@ export interface Weather {
   windFromDeg: number | null;
   highF: number | null;
   lowF: number | null;
+  feelsLikeF: number | null;
+  dewpointF: number | null;
+  humidity: number | null;
+  pressureHpa: number | null;
+  /** Null when the station reports no gusts, or has not reported. */
+  gustMph: number | null;
+  /** The next 48 hours, starting with this one. */
+  hours: Hour[];
+  /** The next 7 days, starting with today. */
+  days: Day[];
 }
+
+export interface Hour {
+  /** When the hour starts, epoch ms. */
+  time: number;
+  temperatureF: number;
+  rainChance: number;
+  conditions: string;
+  isDay: boolean;
+}
+
+export interface Day {
+  /** `YYYY-MM-DD` at the location. */
+  date: string;
+  highF: number | null;
+  lowF: number | null;
+  rainChance: number;
+  conditions: string;
+}
+
+export const WEATHER_REFRESH_MS = 15 * 60 * 1000;
+
+/**
+ * Weather saved by the first version, which had no hours, days or other widget data. The time is moved back so the
+ * worker fetches it all at its next check. (Returning null would not do it: WXT then keeps the old value.)
+ */
+export function addWidgetData(old: Partial<Weather> & { fetchedAt: number } | null): Weather | null {
+  const missing = { feelsLikeF: null, dewpointF: null, humidity: null, pressureHpa: null, gustMph: null, hours: [], days: [] };
+  return old && ({ ...missing, ...old, fetchedAt: old.fetchedAt - WEATHER_REFRESH_MS } as Weather);
+}
+
+/** What NWS sends with each forecast period but the package does not type. */
+type Period = NWSForecastPeriod & {
+  probabilityOfPrecipitation?: { value: number | null };
+  dewpoint?: { value: number | null };
+  relativeHumidity?: { value: number | null };
+};
 
 interface Observation {
   properties: {
@@ -26,6 +73,11 @@ interface Observation {
     temperature?: { value: number | null };
     windSpeed?: { value: number | null };
     windDirection?: { value: number | null };
+    windGust?: { value: number | null };
+    dewpoint?: { value: number | null };
+    relativeHumidity?: { value: number | null };
+    seaLevelPressure?: { value: number | null };
+    barometricPressure?: { value: number | null };
   };
 }
 
@@ -36,23 +88,35 @@ const COMPASS = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', '
 const dayAt = (time: number | string, timeZone: string) =>
   new Date(time).toLocaleDateString('en-CA', { timeZone });
 
+const fahrenheit = (celsius: number) => (celsius * 9) / 5 + 32;
+const milesPerHour = (kmh: number) => kmh * 0.621371;
+const rainChance = (period: Period) => period.probabilityOfPrecipitation?.value ?? 0;
+
+const HOURS = 48;
+const DAYS = 7;
+
 const sentenceCase = (text: string) => text.charAt(0).toUpperCase() + text.slice(1).toLowerCase();
 
 export function buildWeather(input: {
   location: { lat: number; lon: number };
   timeZone: string;
-  daily: NWSForecastPeriod[];
-  hourly: NWSForecastPeriod[];
+  daily: Period[];
+  hourly: Period[];
   observation: Observation | null;
   previous: Weather | null;
   now: number;
 }): Weather {
   const { location, timeZone, daily, hourly, previous, now } = input;
-  const hour = hourly.find((period) => Date.parse(period.endTime) > now);
+  const ahead = hourly.filter((period) => Date.parse(period.endTime) > now).slice(0, HOURS);
+  const hour = ahead[0];
   const fresh = input.observation && now - Date.parse(input.observation.properties.timestamp) < OBSERVATION_MAX_AGE_MS;
   const observed = fresh ? input.observation?.properties : undefined;
   const celsius = observed?.temperature?.value;
   const kmh = observed?.windSpeed?.value;
+  const gustKmh = observed?.windGust?.value;
+  const dewpoint = observed?.dewpoint?.value ?? hour?.dewpoint?.value;
+  const humidity = observed?.relativeHumidity?.value ?? hour?.relativeHumidity?.value ?? null;
+  const pascals = observed?.seaLevelPressure?.value ?? observed?.barometricPressure?.value;
   const forecastWind = hour?.windSpeed.match(/\d+/g)?.map(Number);
   const forecastDirection = COMPASS.indexOf(hour?.windDirection ?? '');
 
@@ -61,18 +125,59 @@ export function buildWeather(input: {
   // By evening the forecast starts at "Tonight", so the day's high comes from the last saved copy.
   const earlier = previous?.day === day && previous.lat === location.lat && previous.lon === location.lon ? previous : null;
 
+  const temperatureF = celsius != null ? fahrenheit(celsius) : (hour?.temperature ?? null);
+  const windMph = kmh != null ? milesPerHour(kmh) : forecastWind ? Math.max(...forecastWind) : null;
+  const highF = today.find((period) => period.isDaytime)?.temperature ?? earlier?.highF ?? null;
+  const lowF = today.find((period) => !period.isDaytime)?.temperature ?? earlier?.lowF ?? null;
+
   return {
     lat: location.lat,
     lon: location.lon,
     fetchedAt: now,
     day,
-    temperatureF: celsius != null ? Math.round((celsius * 9) / 5 + 32) : (hour?.temperature ?? null),
+    temperatureF,
     conditions: sentenceCase(observed?.textDescription || hour?.shortForecast || ''),
-    windMph: kmh != null ? kmh * 0.621371 : forecastWind ? Math.max(...forecastWind) : null,
+    windMph,
     windFromDeg: observed?.windDirection?.value ?? (forecastDirection < 0 ? null : forecastDirection * 22.5),
-    highF: today.find((period) => period.isDaytime)?.temperature ?? earlier?.highF ?? null,
-    lowF: today.find((period) => !period.isDaytime)?.temperature ?? earlier?.lowF ?? null,
+    highF,
+    lowF,
+    feelsLikeF: temperatureF === null || humidity === null || windMph === null
+      ? null
+      : steadmanApparentTemperature(temperatureF, humidity, windMph),
+    dewpointF: dewpoint != null ? fahrenheit(dewpoint) : null,
+    humidity,
+    pressureHpa: pascals != null ? pascals / 100 : null,
+    gustMph: gustKmh != null ? milesPerHour(gustKmh) : null,
+    hours: ahead.map((period) => ({
+      time: Date.parse(period.startTime),
+      temperatureF: period.temperature,
+      rainChance: rainChance(period),
+      conditions: sentenceCase(period.shortForecast),
+      isDay: period.isDaytime,
+    })),
+    days: buildDays(daily, timeZone, { date: day, highF, lowF }),
   };
+}
+
+/** One row a day. Today's high and low are the ones shown everywhere else. */
+function buildDays(daily: Period[], timeZone: string, today: { date: string; highF: number | null; lowF: number | null }): Day[] {
+  const byDate = new Map<string, Period[]>();
+  for (const period of daily) {
+    const date = dayAt(period.startTime, timeZone);
+    if (date >= today.date) byDate.set(date, [...(byDate.get(date) ?? []), period]);
+  }
+  return [...byDate].slice(0, DAYS).map(([date, periods]) => {
+    const light = periods.find((period) => period.isDaytime);
+    const night = periods.findLast((period) => !period.isDaytime);
+    return {
+      date,
+      highF: light?.temperature ?? null,
+      lowF: night?.temperature ?? null,
+      rainChance: Math.max(...periods.map(rainChance)),
+      conditions: sentenceCase((light ?? night)?.shortForecast ?? ''),
+      ...(date === today.date && today),
+    };
+  });
 }
 
 export async function fetchWeather(

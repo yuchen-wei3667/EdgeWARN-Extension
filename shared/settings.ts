@@ -1,6 +1,10 @@
 import { storage } from '#imports';
 import type { MinSeverity } from './alerts';
 import { PUBLIC_SERVER } from './links';
+import type { RadarField } from './mrms/fields';
+import type { NoticeLevel } from './storm/levels';
+import type { Units } from './units';
+import type { Arrangements, Level } from './widgets/arrangement';
 
 /** Name of the periodic background alarm that checks for new weather alerts. */
 export const CHECK_ALARM = 'weather-check';
@@ -46,7 +50,20 @@ export interface Settings {
   /** Origin of the EdgeWARN site that links and notifications open. */
   server: string;
   location: SavedLocation | null;
+  /** What a new tab opens in. */
+  view: View;
+  /** How much weather the Ambience view and the popup show. Each remembers its own. */
+  pageLevel: Level;
+  popupLevel: Level;
+  /** The user's widget order for each level they changed. */
+  widgets: Arrangements;
+  units: Units;
+  radarField: RadarField;
+  /** EdgeWARN's own storm forecast. Off until the user turns it on: it is experimental and uses 10 to 20 MB an hour near storms. */
+  stormNotice: { enabled: boolean; minLevel: NoticeLevel };
 }
+
+export type View = 'ambience' | 'radar';
 
 export const DEFAULT_SETTINGS: Settings = {
   enabled: true,
@@ -54,6 +71,13 @@ export const DEFAULT_SETTINGS: Settings = {
   minSeverity: 'Severe',
   server: PUBLIC_SERVER,
   location: null,
+  view: 'ambience',
+  pageLevel: 'simple',
+  popupLevel: 'simple',
+  widgets: {},
+  units: { temperature: 'F', wind: 'mph' },
+  radarField: 'reflectivity',
+  stormNotice: { enabled: false, minLevel: 2 },
 };
 
 export const settingsItem = storage.defineItem<Partial<Settings>>('local:settings', {

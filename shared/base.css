@@ -25,7 +25,18 @@ body {
   font: 1rem/1.5 Sora, system-ui, sans-serif;
 }
 
-h1, h2, p { margin: 0; }
+h1, h2, h3, p { margin: 0; }
+
+/* Off screen, but still there for screen readers and the keyboard. */
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 
 a { color: var(--blue); text-underline-offset: 0.2em; }
 
