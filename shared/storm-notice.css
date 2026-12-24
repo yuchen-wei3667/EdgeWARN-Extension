@@ -1,0 +1,21 @@
+.storm-notice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.125rem 0.75rem;
+  align-items: baseline;
+  padding: 0.75rem 1.5rem;
+  background: var(--navy);
+  color: #fff;
+  font-size: 0.9375rem;
+  text-decoration: none;
+}
+
+.storm-notice strong { font-size: 1.0625rem; font-weight: 600; letter-spacing: -0.01em; }
+.storm-label { color: var(--amber); font-weight: 600; }
+
+.storm-notice:hover strong { text-decoration: underline; text-underline-offset: 0.2em; }
+.storm-notice:focus-visible { outline: 3px solid currentColor; outline-offset: -5px; }
+
+@media (forced-colors: active) {
+  .storm-notice { border: 1px solid; }
+}

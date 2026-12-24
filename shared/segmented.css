@@ -1,0 +1,56 @@
+.segmented {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  padding: 0.125rem;
+  border-radius: 0.5rem;
+  background: var(--segment-track, rgb(10 22 40 / 0.1));
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+/* The thumb. A transition starts from wherever the thumb is, so quick changes of mind stay smooth. */
+.segmented::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset-block: 0.125rem;
+  left: 0.125rem;
+  width: calc((100% - 0.25rem) / var(--count));
+  border-radius: 0.375rem;
+  background: var(--segment-thumb, #fff);
+  box-shadow: 0 1px 3px rgb(10 22 40 / 0.2);
+  transform: translateX(calc(100% * var(--index)));
+  transition: transform 320ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.segmented label {
+  display: grid;
+  place-items: center;
+  min-height: 1.875rem;
+  padding: 0.25rem 0.75rem;
+  border-radius: 0.375rem;
+  text-align: center;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+}
+
+.segmented label > span { transition: scale 120ms ease-out; }
+.segmented label:active > span { scale: 0.95; }
+.segmented label:has(:checked) { color: var(--segment-on, var(--navy)); }
+.segmented label:has(:focus-visible) { outline: 2px solid currentColor; outline-offset: 1px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .segmented::before, .segmented label > span { transition: none; }
+  .segmented label:active > span { scale: none; }
+}
+
+@media (forced-colors: active) {
+  .segmented { border: 1px solid; }
+  .segmented::before { background: Highlight; }
+  .segmented label:has(:checked) { color: HighlightText; forced-color-adjust: none; }
+}
